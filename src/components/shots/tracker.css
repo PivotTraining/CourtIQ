@@ -268,3 +268,23 @@ html.dark .tracker-result, html.dark .tracker-stat-input { border-color: color-m
 .tracker-free-throw-buttons > .tracker-result { width: 100%; min-width: 0; min-height: 52px; padding: 8px 10px; white-space: nowrap; touch-action: manipulation; font-size: 13px !important; gap: 5px; }
 @media (max-width: 359px) { .tracker-free-throw-actions { padding: 9px; } .tracker-free-throw-buttons > .tracker-result { font-size: 12px !important; gap: 3px; padding: 7px 5px; } }
 .tracker-shot-ack { margin: 3px 0 8px !important; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.35; background: var(--color-muted); border: 1px solid var(--color-border); color: var(--color-text); }
+
+/* Compact controls leave the court and its touch targets full size. */
+.tracker-header{padding:2px 8px;gap:5px}
+.tracker-header button{padding:4px 8px;min-height:44px}
+.tracker-game-disclosure{margin:0 8px 3px;flex-shrink:0}
+.tracker-game-disclosure>summary{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:44px;cursor:pointer;font-size:11px;color:var(--color-text-sec);padding:0 7px;border:1px solid var(--color-border);border-radius:9px;list-style:none}
+.tracker-game-disclosure>summary::-webkit-details-marker{display:none}
+.tracker-game-disclosure>summary strong{color:var(--color-text);white-space:nowrap}
+.tracker-game-disclosure .tracker-game-bar{margin:3px 0 0}
+.tracker-tabs{margin:0 8px 4px;padding:0}
+.tracker-tabs button{min-height:44px}
+.tracker-workspace-video:has(>.game-video-dock.is-compact) .tracker-court{width:min(100%,460px)}
+.tracker-court-layout{gap:6px}
+.tracker-location-row{margin-top:3px}
+.tracker-shot-actions .tracker-shot-instruction{display:none}
+.tracker-shot-mode{margin:2px 0 5px}
+@media(orientation:landscape) and (max-height:600px){
+ .tracker-workspace-video:has(>.game-video-dock.is-compact) .tracker-court-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;max-width:950px}
+ .tracker-workspace-video:has(>.game-video-dock.is-compact) .tracker-court{width:min(100%,370px)}
+}

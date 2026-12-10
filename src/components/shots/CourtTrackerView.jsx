@@ -99,7 +99,13 @@ export default function CourtTrackerView({ sessionType, shots, gameStats, update
       <div className={`tracker-workspace${videoDock ? " tracker-workspace-video" : ""}`}>
         {videoDock}
         <div className="tracker-tracking-column">
-      {sessionType==='game'&&<div className="tracker-game-bar" aria-label="Current game controls">
+      {sessionType==='game'&&<details className="tracker-game-disclosure">
+        <summary aria-label="Game controls and score">
+          <strong>{gameContext?.format==='halves'?'H':'Q'}{period} · {clock}</strong>
+          <span>Team {gameContext?.team_score||'—'} : {gameContext?.opponent_score||'—'} Opp</span>
+          <span>Game controls ▾</span>
+        </summary>
+        <div className="tracker-game-bar" aria-label="Current game controls">
         <div className="tracker-period-controls">
           <button type="button" aria-label="Previous period" disabled={busy||period<=1}
             onClick={()=>setPeriod(Math.max(1,period-1))}>−</button>
@@ -116,7 +122,7 @@ export default function CourtTrackerView({ sessionType, shots, gameStats, update
         <button type="button" className="tracker-score-control" onClick={onEditGame}>
           Team {gameContext?.team_score||'—'} : {gameContext?.opponent_score||'—'} Opp <span>Edit</span>
         </button>
-      </div>}
+      </div></details>}
       <div className="tracker-tabs" aria-label="Tracking view">
         {['court', 'stats'].map(value => <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>
           <Icon name={value === 'court' ? 'basketball' : 'barChart'} size={16} />{value === 'court' ? 'Shot chart' : 'Box score'}
