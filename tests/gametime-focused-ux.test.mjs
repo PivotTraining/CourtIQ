@@ -4,7 +4,10 @@ import {readFile} from 'node:fs/promises';
 test('live Gametime defaults to compact visible totals and an expandable tools panel',async()=>{
  const tracker=await readFile(new URL('../src/components/shots/ReliableTracker.jsx',import.meta.url),'utf8');
  const view=await readFile(new URL('../src/components/shots/CourtTrackerView.jsx',import.meta.url),'utf8');
- assert.match(tracker,/className="tracker-score-summary"/);
+ assert.match(view,/className="tracker-score-summary"/);
+ assert.match(tracker,/liveTotals=\{liveReport\}/);
+ assert.ok(view.indexOf('className="tracker-score-summary"') < view.indexOf('className="tracker-content"'), "points remain outside the scrolling pane");
+ assert.doesNotMatch(tracker,/className="tracker-score-summary"/, "no duplicate bottom score");
  assert.match(tracker,/className="tracker-more-tools"/);
  assert.match(tracker,/More game tools/);
  assert.match(tracker,/\{conflict&&<div className="tracker-merge-controls"/);

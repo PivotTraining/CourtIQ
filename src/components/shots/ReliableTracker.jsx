@@ -329,14 +329,6 @@ export function ReliableTrackerWorkspace({ accountId, playerId, playerName='', r
     <button style={inputStyle} onClick={onClose}>Done</button></div></div>;
 
   const tools = <section className="tracker-recovery-tools">
-    <div className="tracker-score-summary" aria-label="Live player totals">
-      <strong>{liveReport.pts} <small>PTS</small></strong>
-      <span>{liveReport.fgm}/{liveReport.fga} FG</span>
-      <span>{liveReport.ftm}/{liveReport.fta} FT</span>
-      <span className={conflict?'tracker-sync-warning':value.pending.length?'tracker-sync-pending':'tracker-sync-ok'} role="status" aria-live="polite">
-        {conflict?'⚠ Sync conflict':value.pending.length?`${value.pending.length} queued`:'✓ Saved'}
-      </span>
-    </div>
     {value.pending.length>0&&!conflict&&<button className="tracker-sync-shortcut" type="button" onClick={()=>sync()} disabled={busy}>
       Retry sync ({value.pending.length})
     </button>}
@@ -373,6 +365,9 @@ export function ReliableTrackerWorkspace({ accountId, playerId, playerName='', r
     </details>
   </section>;
   return <CourtTrackerView sessionType={snapshot.session.type} shots={shots}
+    liveTotals={liveReport}
+    syncStatus={{className:conflict?'tracker-sync-warning':value.pending.length?'tracker-sync-pending':'tracker-sync-ok',
+      label:conflict?'⚠ Sync conflict':value.pending.length?value.pending.length+' queued':'✓ Saved'}}
     gameStats={stats} updateStat={(key, delta) => entry({ kind: 'stat', key, delta })}
     saving={conflict || ending} ending={ending} saveError={error} tab={tab} setTab={setTab} darkMode={darkMode} onToggleTheme={onToggleTheme}
     courtTheme={courtTheme} setCourtTheme={setCourtTheme} undoCount={reversible.length}

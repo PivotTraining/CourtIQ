@@ -186,3 +186,20 @@ test('Block is directly available alongside all six named live stats in Shot cha
   assert.match(html,/Live stats/);
   assert.doesNotMatch(html,/aria-label="Add block[^"]*"[^>]*disabled/);
 });
+
+test('prominent scoreboard stays outside both tracking views and uses recorded points', () => {
+  const shots=[{zone_id:'paint',made:true},{zone_id:'top-key-3',made:true},{zone_id:'paint',made:false}];
+  const freeThrows=[{made:true},{made:false}];
+  for(const tab of ['court','stats']){
+    const html=render(Tracker,{...props,tab,shots,freeThrows});
+    assert.match(html,/aria-label="6 player points"/);
+    assert.ok(html.indexOf('tracker-score-summary')<html.indexOf('tracker-content'));
+    assert.equal((html.match(/aria-label="Live player totals"/g)||[]).length,1);
+    assert.match(html,/PLAYER PTS/);
+  }
+  assert.match(render(Tracker,props),/aria-label="0 player points"/);
+  const afterUndo=render(Tracker,{...props,liveTotals:{pts:3,fgm:1,fga:2,ftm:1,fta:2},syncStatus:{className:'tracker-sync-pending',label:'1 queued'}});
+  assert.match(afterUndo,/aria-label="3 player points"/);
+  assert.match(afterUndo,/1 queued/);
+  assert.match(render(Tracker,{...props,syncStatus:{className:'tracker-sync-warning',label:'Sync conflict'}}),/Sync conflict/);
+});
