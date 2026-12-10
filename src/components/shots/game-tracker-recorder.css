@@ -139,3 +139,18 @@
 .game-video-save-guidance strong{color:var(--color-text)}
 .game-video-saved[open]{border:1px solid var(--color-border);border-radius:12px;padding:10px;background:var(--color-card)}
 .game-video-saved summary{cursor:pointer;min-height:40px;font-weight:800;color:var(--color-text);font-size:12px}
+
+/* Stat-first mode: no camera setup, saved clips or privacy copy occupies the
+   live workspace until requested. Keep the mounted recorder and its state. */
+.game-video-expanded[hidden]{display:none!important}
+.game-video-expanded{display:grid;gap:4px;min-width:0}
+.game-video-expand{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;background:transparent;border:0;color:#f8f9fc;font-weight:800;font-size:12px;text-align:left}
+.game-video-expand span{font-size:10px;color:#ced3da}
+.game-video-expand:disabled{opacity:1!important;cursor:default}
+.tracker-workspace-video>.game-video-dock.is-compact{margin:0 8px 3px;padding:0 7px;max-height:none;overflow:visible;border-radius:10px}
+.game-video-save-guidance{margin:4px 0;padding:5px 7px;font-size:10px}
+@media(orientation:landscape) and (max-height:600px){
+ .tracker-workspace.tracker-workspace-video:has(>.game-video-dock.is-compact){display:flex;flex-direction:column}
+ .tracker-workspace-video>.game-video-dock.is-compact{height:auto;width:auto;flex-shrink:0}
+ .tracker-workspace-video:has(>.game-video-dock.is-compact)>.tracker-tracking-column{height:auto}
+}

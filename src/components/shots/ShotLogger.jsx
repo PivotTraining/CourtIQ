@@ -26,24 +26,12 @@ function haptic() {
 /* ──────────────────────────────────────────────────────
    LIVE STAT BAR — scrolling ticker at top during game
    ────────────────────────────────────────────────────── */
-function LiveStatBar({ shots, gameStats, freeThrows }) {
-  const totalFG = shots.length;
-  const madeFG = shots.filter((s) => s.made).length;
-  const ftMade = freeThrows.filter((f) => f.made).length;
-  const ftTotal = freeThrows.length;
+function LiveStatBar({ shots, gameStats }) {
   const threes = shots.filter((s) => ZONE_CATEGORIES.threes.includes(s.zone_id));
   const threesMade = threes.filter((s) => s.made).length;
-  const totalPts =
-    shots.filter((s) => s.made).reduce((sum, s) => {
-      const zone = COURT_ZONES.find((z) => z.id === s.zone_id);
-      return sum + (zone?.pts || 2);
-    }, 0) + ftMade;
 
   const stats = [
-    { label: "PTS", value: totalPts, color: "#FF6B35" },
-    { label: "FG", value: `${madeFG}/${totalFG}`, color: "var(--color-text)" },
     { label: "3PT", value: `${threesMade}/${threes.length}`, color: "#8B5CF6" },
-    { label: "FT", value: `${ftMade}/${ftTotal}`, color: "#0EA5E9" },
     { label: "AST", value: gameStats.ast, color: "#22C55E" },
     { label: "REB", value: gameStats.reb, color: "#F59E0B" },
     { label: "STL", value: gameStats.stl, color: "#10B981" },
@@ -909,13 +897,13 @@ function LegacyShotLogger({ onClose, darkMode, onToggleTheme, quickStart = false
   }
 
   return <CourtTrackerView
-    sessionType={sessionType} shots={shots} selectedZone={selectedZone}
+    sessionType={sessionType} shots={shots} freeThrows={freeThrows} selectedZone={selectedZone}
     selectZone={zone => { haptic(); setSelectedZone(zone); }}
     gameStats={gameStats} updateStat={updateStat} saving={saving} ending={ending} saveError={saveError}
     tab={tab} setTab={setTab} darkMode={darkMode} onToggleTheme={onToggleTheme}
     courtTheme={courtTheme} setCourtTheme={setCourtTheme}
     undoCount={undoStack.length} undoLast={undoLast} endSession={endSession}
     logShot={logShot} logFreeThrow={logFreeThrow}
-    ticker={<LiveStatBar shots={shots} gameStats={gameStats} freeThrows={freeThrows} />}
+    ticker={<LiveStatBar shots={shots} gameStats={gameStats} />}
   />;
 }

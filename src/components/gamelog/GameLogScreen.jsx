@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import TrainerReport from "@/components/gamelog/TrainerReport";
 import RecordsUnavailable from "@/components/ui/RecordsUnavailable";
 import { useApp } from "@/context/AppContext";
 import { useAuth } from '@/context/AuthContext';
@@ -262,6 +263,7 @@ export default function GameLogScreen() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "0 4px" }}>
       {deleteNotice && <p role="status" style={{ padding: 12, borderRadius: 10, background: "var(--color-muted)", color: "var(--color-text)" }}>{deleteNotice}</p>}
+      <TrainerReport key={playerId} playerName={player?.name} sessions={sessions.filter(s=>s.player_id===playerId)} />
       <HistoryFilters sessions={sessions} value={dateFilter} onChange={setDateFilter} />
 
       {/* Individual / Team Tabs */}

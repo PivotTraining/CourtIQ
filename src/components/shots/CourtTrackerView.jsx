@@ -37,10 +37,18 @@ export function StatInputs({ stats, updateStat, busy, compact = false }) {
 
 export default function CourtTrackerView({ sessionType, shots, gameStats, updateStat,
   saving, ending, saveError, tab, setTab, darkMode, onToggleTheme, courtTheme, setCourtTheme,
-  undoCount, undoLast, endSession, logShotAtZone, logFreeThrow, ticker, videoDock,
+  undoCount, undoLast, endSession, logShotAtZone, logFreeThrow, ticker, videoDock, liveTotals, freeThrows = [], syncStatus,
   period=1,setPeriod=()=>{},clock='00:00',setClock=()=>{},
   gameContext={},onEditGame=()=>{},endLabel = 'End session', headerTitle }) {
   const busy = saving || ending;
+  // Use accepted ledger totals in recovery mode; legacy uses its own shot arrays.
+  const fieldGoals = shots.filter(shot => [2,3].includes(COURT_ZONES.find(zone => zone.id === shot.zone_id)?.pts));
+  const madeGoals = fieldGoals.filter(shot => shot.made === true);
+  const madeFT = freeThrows.filter(shot => shot.made === true).length;
+  const score = liveTotals ?? {
+    pts: madeGoals.reduce((sum, shot) => sum + COURT_ZONES.find(zone => zone.id === shot.zone_id).pts, 0) + madeFT,
+    fgm: madeGoals.length, fga: fieldGoals.length, ftm: madeFT, fta: freeThrows.length
+  };
   const [lastStat, setLastStat] = useState('');
   const [shotMode, setShotMode] = useState('made');
   const [lastShot, setLastShot] = useState('');
@@ -99,7 +107,24 @@ export default function CourtTrackerView({ sessionType, shots, gameStats, update
       <div className={`tracker-workspace${videoDock ? " tracker-workspace-video" : ""}`}>
         {videoDock}
         <div className="tracker-tracking-column">
-      {sessionType==='game'&&<div className="tracker-game-bar" aria-label="Current game controls">
+      <div className="tracker-score-summary" aria-label="Live player totals">
+        <div className="tracker-points-hero">
+          <span>PLAYER PTS</span>
+          <strong aria-label={score.pts + ' player points'} aria-live="polite">{score.pts}</strong>
+        </div>
+        <div className="tracker-shooting-totals">
+          <div><span>FG</span><strong>{score.fgm}/{score.fga}</strong></div>
+          <div><span>FT</span><strong>{score.ftm}/{score.fta}</strong></div>
+        </div>
+        {syncStatus && <span className={'tracker-live-sync '+syncStatus.className} role="status" aria-live="polite">{syncStatus.label}</span>}
+      </div>
+      {sessionType==='game'&&<details className="tracker-game-disclosure">
+        <summary aria-label="Game controls and score">
+          <strong>{gameContext?.format==='halves'?'H':'Q'}{period} · {clock}</strong>
+          <span>Team {gameContext?.team_score||'—'} : {gameContext?.opponent_score||'—'} Opp</span>
+          <span>Game controls ▾</span>
+        </summary>
+        <div className="tracker-game-bar" aria-label="Current game controls">
         <div className="tracker-period-controls">
           <button type="button" aria-label="Previous period" disabled={busy||period<=1}
             onClick={()=>setPeriod(Math.max(1,period-1))}>−</button>
@@ -116,7 +141,7 @@ export default function CourtTrackerView({ sessionType, shots, gameStats, update
         <button type="button" className="tracker-score-control" onClick={onEditGame}>
           Team {gameContext?.team_score||'—'} : {gameContext?.opponent_score||'—'} Opp <span>Edit</span>
         </button>
-      </div>}
+      </div></details>}
       <div className="tracker-tabs" aria-label="Tracking view">
         {['court', 'stats'].map(value => <button key={value} aria-pressed={tab === value} onClick={() => setTab(value)}>
           <Icon name={value === 'court' ? 'basketball' : 'barChart'} size={16} />{value === 'court' ? 'Shot chart' : 'Box score'}

@@ -33,6 +33,7 @@ export default function GameTrackerRecorder({ accountId, playerId, sessionId, pl
   const [consent,setConsent]=useState(false),[error,setError]=useState(''),[info,setInfo]=useState('');
   const [saved,setSaved]=useState(null),[clips,setClips]=useState([]),[pending,setPending]=useState(null),[videoUrl,setVideoUrl]=useState('');
   const [visible,setVisible]=useState(false);
+  const [expanded,setExpanded]=useState(false);
   const clearCameraTimeout=useCallback(()=>{
     if(cameraTimeoutRef.current!==null)clearTimeout(cameraTimeoutRef.current);
     cameraTimeoutRef.current=null;
@@ -317,7 +318,15 @@ export default function GameTrackerRecorder({ accountId, playerId, sessionId, pl
   const recording=state==='recording';
   const elapsed=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 
-  return <section className="game-video-dock" aria-label="Live game recording and video preview">
+  // Never collapse a live camera, an unsaved clip or a recording error.
+  const mustShow = state !== 'idle' || !!cameraRef.current || !!pending || !!error;
+  const compact = !expanded && !mustShow;
+  return <section className={`game-video-dock${compact?' is-compact':''}`} aria-label="Live game recording and video preview">
+    <button type="button" className="game-video-expand" aria-expanded={!compact}
+      disabled={mustShow} onClick={()=>setExpanded(previous=>!previous)}>
+      {compact?'▸ Game video (optional)':'▾ Game video'} <span>{recording?'REC '+elapsed:clips.length+' saved'}</span>
+    </button>
+    <div className="game-video-expanded" hidden={compact}>
     <div className={`game-video-live-controls${visible?' is-active':''}`}>
     <div className="game-video-heading">
       <div><strong>GAME VIDEO</strong><span>{playerName||'Your player'} · {clips.length} saved {clips.length===1?'clip':'clips'}</span></div>
@@ -358,7 +367,7 @@ export default function GameTrackerRecorder({ accountId, playerId, sessionId, pl
           onClick={()=>{stopCamera();setVisible(false);}}>Close camera</button>}
       </div>
     </details>
-    {clips.length>0&&<details className="game-video-saved" open><summary>Saved on this device · {clips.length} {clips.length===1?'clip':'clips'} · Tap to review or download</summary>
+    {clips.length>0&&<details className="game-video-saved"><summary>Saved on this device · {clips.length} {clips.length===1?'clip':'clips'} · Tap to review or download</summary>
       <label className="game-video-clip-select">Selected clip
         <select value={saved?.id||''} onChange={event=>setSaved(clips.find(item=>item.id===event.target.value)||null)}>
           {clips.map((clip,index)=><option key={clip.id} value={clip.id}>Clip {index+1} · {new Date(clip.recordedAt||clip.savedAt).toLocaleTimeString()} · {(clip.blob.size/1048576).toFixed(1)} MB</option>)}
@@ -394,5 +403,6 @@ export default function GameTrackerRecorder({ accountId, playerId, sessionId, pl
       <summary>Recording limits &amp; privacy</summary>
       <p className="game-video-note">Video is silent and saved on this browser/device in about 30-second segments, up to 100 MB each, with a 250 MB account limit. Filming continues only after the previous clip saves. The last incomplete segment can still be lost if the device or browser crashes. Clips are not automatically stored in Photos, Files or the cloud: download important footage for a separate backup. Recorded video never changes game statistics.</p>
     </details>
+    </div>
   </section>;
 }

@@ -256,7 +256,9 @@ test('game-film UI explains automatic device saves, download backup and visible 
   const file=await readFile(new URL('../src/components/shots/GameTrackerRecorder.jsx',import.meta.url),'utf8');
   assert.match(file,/const RECORDING_LIMIT_SECONDS = 30/);
   assert.match(file,/about every 30 seconds/);
-  assert.match(file,/game-video-saved" open/);
+  assert.match(file,/<details className="game-video-saved">/);
+  assert.doesNotMatch(file,/game-video-saved" open/, "saved clip review defaults to collapsed");
+  assert.ok(file.includes("const mustShow = state !== 'idle' || !!cameraRef.current || !!pending || !!error"));
   assert.match(file,/Download selected clip backup/);
   assert.doesNotMatch(file,/if\(!aliveRef\.current\)return;\s*setState\('saving'\)/);
 });
