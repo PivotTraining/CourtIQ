@@ -6,6 +6,7 @@ const App = dynamic(() => import("@/components/App"));
 
 const APP_SECTIONS = new Set([
   "dashboard",
+  "overview",
   "training",
   "skills",
   "sessions",
@@ -22,7 +23,8 @@ const APP_SECTIONS = new Set([
 ]);
 
 const APP_SECTION_LABELS = {
-  dashboard: "Player Dashboard",
+  dashboard: "Gametime — Track Basketball Stats",
+  overview: "Player Dashboard",
   training: "Workout Tracker",
   skills: "Basketball Skills Lab",
   sessions: "Shot and Game Sessions",

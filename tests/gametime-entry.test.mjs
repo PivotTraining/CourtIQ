@@ -26,11 +26,11 @@ test('Gametime is an accessible large labeled action, not an unlabeled plus or a
 async function shellFixture(screen = 'home', billingEnabled = false) {
   const h = reactHarness(), routes = [];
   const app = { screen, playerId: 'child-one', setScreen: route => routes.push(route), player: { name: 'Sample Player' }, refreshData: async () => {}, isTeamIQ: false };
-  const Gametime = () => null, Logger = () => null, Overview = () => null, Billing = () => null, Picker = () => null;
+  const CourtHome = () => null, Gametime = () => null, Logger = () => null, Overview = () => null, Billing = () => null, Picker = () => null;
   const deps = { react: h.react, '@/context/AppContext': { useApp: () => app },
     '@/lib/useThemePreference': { useThemePreference: () => [false, () => {}] },
     '@/lib/firebase': { signOutUser: async () => {} }, '@/lib/utils': { getGreeting: () => 'Hello' },
-    './ui/Icons': Empty, './GametimeAction': Gametime, './shots/ShotLogger': Logger,
+    './ui/Icons': Empty, './GametimeAction': Gametime, './shots/ShotLogger': Logger, './shots/GametimeHome': CourtHome,
     './GymArrivalMonitor': Empty, './ErrorBoundary': ({ children }) => children,
     './billing/MembershipOverview': Overview, './billing/BillingScreen': Billing };
   for (const name of ['BottomNav', 'DesktopNav', 'dashboard/HomeDashboard', 'shots/ShotTracking', 'heatmap/HeatMapScreen',
@@ -43,7 +43,7 @@ async function shellFixture(screen = 'home', billingEnabled = false) {
     document: { addEventListener() {}, removeEventListener() {} }, setTimeout, clearTimeout,
   });
   h.render(Shell); h.flush();
-  return { h, app, routes, Gametime, Logger, Overview, Billing, Picker };
+  return { h, app, routes, Gametime, Logger, Overview, Billing, Picker, CourtHome };
 }
 
 test('sticky Gametime action stays available except on the deliberately focused IQ report', async () => {
@@ -128,4 +128,31 @@ test('active child selector is visible across screens and switching child closes
     }
     f.h.unmount();
   }
+});
+
+test('default Gametime screen shows the ready court and starts only after a deliberate tap',async()=>{
+  const f=await shellFixture('gametime');
+  const ready=findElement(f.h.output,node=>node.type===f.CourtHome);
+  assert.ok(ready);
+  assert.equal(findElement(f.h.output,node=>node.type===f.Logger),null);
+  assert.equal(findElement(f.h.output,node=>node.type===f.Gametime),null);
+  ready.props.onStart();f.h.flush();
+  const logger=findElement(f.h.output,node=>node.type===f.Logger);
+  assert.ok(logger);assert.equal(logger.props.quickStart,true);
+  logger.props.onClose();f.h.flush();
+  assert.equal(findElement(f.h.output,node=>node.type===f.Logger),null);
+  ready.props.onOverview();assert.deepEqual(f.routes,['home']);
+  f.h.unmount();
+});
+test('ready court action requires a selected loaded player',async()=>{
+  const {default:Home}=await loadComponent(new URL('shots/GametimeHome.jsx',base),{
+    './CourtTrackerView':{ReadyCourt:()=>null},'@/components/ui/Icons':Empty
+  });
+  let launches=0,selects=0;
+  const props={onStart:()=>launches++,onSelectPlayer:()=>selects++,onOverview:()=>{}};
+  const button=tree=>findElement(tree,node=>node.type==='button'&&node.props.className==='gametime-start');
+  button(Home({...props,playerId:null,player:null})).props.onClick();
+  assert.equal(launches,0);assert.equal(selects,1);
+  button(Home({...props,playerId:'child-one',player:{name:'Fixture'}})).props.onClick();
+  assert.equal(launches,1);
 });

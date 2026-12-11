@@ -12,6 +12,7 @@ import TrainScreen from "./train/TrainScreen";
 import SkillsScreen from "./train/SkillsScreen";
 import IQScreen from "./iq/IQScreen";
 import ShotLogger from "./shots/ShotLogger";
+import GametimeHome from "./shots/GametimeHome";
 import ProfileEditor from "./auth/ProfileEditor";
 import PlayerSwitcher from "./PlayerSwitcher";
 import GameLogScreen from "./gamelog/GameLogScreen";
@@ -34,7 +35,7 @@ import { useThemePreference } from "@/lib/useThemePreference";
 const TITLES = {
   home: null,
   train: "Drills",
-  gametime: "Drills",
+  gametime: "Gametime",
   skills: "Skills",
   iq: "My IQ",
   shots: "Sessions",
@@ -62,7 +63,7 @@ export default function Shell() {
   const [transitioning, setTransitioning] = useState(false);
   const [displayScreen, setDisplayScreen] = useState(screen);
 
-  const isHome = screen === "home";
+  const isHome = screen === "home" || screen === "gametime";
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -104,8 +105,8 @@ export default function Shell() {
   const renderScreen = () => {
     switch (displayScreen) {
       case "home": return <HomeDashboard onStartGame={() => setShowLogger(true)} onSelectPlayer={() => setShowSwitcher(true)} />;
-      case "train":
-      case "gametime": return <TrainScreen />;
+      case "gametime": return <GametimeHome player={player} playerId={playerId} onStart={() => setShowLogger(true)} onSelectPlayer={() => setShowSwitcher(true)} onOverview={() => navTo("home")} />;
+      case "train": return <TrainScreen />;
       case "skills": return <SkillsScreen />;
       case "iq": return <IQScreen />;
       case "shots": return <ShotTracking />;
@@ -140,7 +141,7 @@ export default function Shell() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>
               {!isHome && (
-                <button onClick={() => navTo("home")} style={{
+                <button onClick={() => navTo("gametime")} style={{
                   display: "flex", alignItems: "center", justifyContent: "center",
                   width: 36, height: 36, borderRadius: 10,
                   background: "var(--color-muted)", border: "none", cursor: "pointer", flexShrink: 0,
@@ -277,7 +278,7 @@ export default function Shell() {
               Switch <Icon name="chevDown" size={13} color="var(--color-accent)" />
             </span>
           </button>
-          {screen !== "iq" && <div className="courtiq-header-gametime"><GametimeAction onStart={() => setShowLogger(true)} /></div>}
+          {screen !== "iq" && screen !== "gametime" && <div className="courtiq-header-gametime"><GametimeAction onStart={() => setShowLogger(true)} /></div>}
         </header>
 
         <main key={playerId || "no-player"} ref={scrollRef} className="courtiq-shell-content" style={{
@@ -296,7 +297,7 @@ export default function Shell() {
       <BottomNav />
       <GymArrivalMonitor onStartGame={() => setShowLogger(true)} onOpenFilm={() => navTo('film')} />
 
-      {showLogger && <ShotLogger quickStart key={playerId || "no-player"} onClose={() => setShowLogger(false)} darkMode={darkMode} onToggleTheme={() => setDarkMode(value => !value)} />}
+      {showLogger && playerId && <ShotLogger quickStart key={playerId || "no-player"} onClose={() => setShowLogger(false)} darkMode={darkMode} onToggleTheme={() => setDarkMode(value => !value)} />}
       {showProfile && <ProfileEditor onClose={() => setShowProfile(false)} />}
       {showSwitcher && <PlayerSwitcher onClose={() => setShowSwitcher(false)} />}
     </div>

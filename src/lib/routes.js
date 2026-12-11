@@ -1,7 +1,7 @@
 export const SCREEN_PATHS = Object.freeze({
-  home: "/dashboard",
+  home: "/overview",
   train: "/training",
-  gametime: "/training",
+  gametime: "/dashboard",
   skills: "/skills",
   shots: "/sessions",
   heatmap: "/heatmap",
@@ -17,7 +17,8 @@ export const SCREEN_PATHS = Object.freeze({
 });
 
 const PATH_SCREENS = Object.freeze({
-  "/dashboard": "home",
+  "/dashboard": "gametime",
+  "/overview": "home",
   "/training": "train",
   "/skills": "skills",
   "/sessions": "shots",

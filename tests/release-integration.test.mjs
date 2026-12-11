@@ -74,7 +74,7 @@ test('reviewed directory matcher retains explicit and globbed Next root-director
 });
 
 test('combined release retains current production sections and new membership routes', async () => {
-  const sections = { home: 'dashboard', train: 'training', skills: 'skills', shots: 'sessions', heatmap: 'heatmap', journal: 'journal', gamelog: 'game-log', iq: 'iq', coach: 'coach', billing: 'billing', family: 'family', settings: 'settings', film: 'film', developmentProfile: 'development-profile' };
+  const sections = { home: 'overview', gametime: 'dashboard', train: 'training', skills: 'skills', shots: 'sessions', heatmap: 'heatmap', journal: 'journal', gamelog: 'game-log', iq: 'iq', coach: 'coach', billing: 'billing', family: 'family', settings: 'settings', film: 'film', developmentProfile: 'development-profile' };
   const App = () => null;
   const page = await loadComponent(new URL('../src/app/[section]/page.js', import.meta.url), {
     'next/dynamic': () => App, 'next/link': () => null, 'next/navigation': { notFound: () => { throw new Error('not found'); } },
