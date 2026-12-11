@@ -8,7 +8,7 @@ export default function robots() {
       // Index only public marketing/legal documents, not player records or auth flows.
       disallow: [
         "/api/", "/auth/", "/dev/",
-        "/dashboard", "/training", "/skills", "/sessions", "/heatmap",
+        "/dashboard", "/overview", "/training", "/skills", "/sessions", "/heatmap",
         "/journal", "/game-log", "/iq", "/coach", "/billing",
         "/family", "/settings", "/film", "/development-profile",
       ],

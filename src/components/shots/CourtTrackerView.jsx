@@ -23,6 +23,34 @@ const TOUCH_POSITIONS = {
   'paint': [50, 56], 'left-block': [33, 79], 'right-block': [67, 79],
 };
 
+// The ready court and live recorder share one surface and zone geometry.
+function renderCourtSurface({ courtTheme = 'tan', shots = [], shotMode = 'made', lastShotZone = null, busy = false, recordCourtShot, preview = false }) {
+  return (<div className={`tracker-court ${courtTheme === 'gray' ? 'gray' : ''}`}>
+              <svg viewBox="0 0 500 400" aria-hidden="true">
+                <rect x="25" y="10" width="450" height="380" fill="none" rx="4" />
+                <path d="M 60 380 L 60 300 Q 60 80 250 45 Q 440 80 440 300 L 440 380" fill="none" />
+                <rect x="160" y="230" width="180" height="160" fill="none" rx="2" />
+                <circle cx="250" cy="230" r="55" fill="none" strokeDasharray="6 4" />
+                <circle cx="250" cy="360" r="7" fill="none" />
+                <path d="M 222 368 L 278 368 M 220 380 Q 220 335 250 326 Q 280 335 280 380" fill="none" />
+              </svg>
+              {COURT_ZONES.filter(zone => zone.pts !== 1).map(zone => {
+                const attempts = shots.filter(shot => shot.zone_id === zone.id);
+                const made = attempts.filter(shot => shot.made).length;
+                const [x, y] = TOUCH_POSITIONS[zone.id] || [zone.x, zone.y];
+                if (preview) return <span key={zone.id} className="tracker-zone tracker-zone-preview" aria-hidden="true" style={{ left: `${x}%`, top: `${y}%` }}>{zone.pts}</span>;
+                return <button key={zone.id} type="button" className="tracker-zone" aria-label={`${zone.label}, ${zone.pts} points, ${made} made of ${attempts.length}; tap to record a ${shotMode === 'made' ? 'made' : 'missed'} shot`}
+                  data-last-recorded={lastShotZone === zone.id} disabled={busy} onClick={() => recordCourtShot(zone)}
+                  style={{ left: `${x}%`, top: `${y}%`, ...(attempts.length ? { background: getHeatColor(made / attempts.length * 100) } : {}) }}>
+                  {attempts.length ? `${made}/${attempts.length}` : zone.pts === 3 ? '3' : '2'}
+                </button>;
+              })}
+            </div>);
+}
+export function ReadyCourt() {
+  return renderCourtSurface({ preview: true });
+}
+
 export function StatInputs({ stats, updateStat, busy, compact = false }) {
   return <div className={`tracker-stat-grid ${compact ? 'compact' : ''}`} role="group" aria-label="Record a player statistic">
     {STAT_INPUTS.map(stat => <button
@@ -150,26 +178,7 @@ export default function CourtTrackerView({ sessionType, shots, gameStats, update
       <div className="tracker-content">
         {tab === 'court' ? <div className="tracker-court-layout">
           <section className="tracker-court-panel" aria-label="Shot location">
-            <div className={`tracker-court ${courtTheme === 'gray' ? 'gray' : ''}`}>
-              <svg viewBox="0 0 500 400" aria-hidden="true">
-                <rect x="25" y="10" width="450" height="380" fill="none" rx="4" />
-                <path d="M 60 380 L 60 300 Q 60 80 250 45 Q 440 80 440 300 L 440 380" fill="none" />
-                <rect x="160" y="230" width="180" height="160" fill="none" rx="2" />
-                <circle cx="250" cy="230" r="55" fill="none" strokeDasharray="6 4" />
-                <circle cx="250" cy="360" r="7" fill="none" />
-                <path d="M 222 368 L 278 368 M 220 380 Q 220 335 250 326 Q 280 335 280 380" fill="none" />
-              </svg>
-              {COURT_ZONES.filter(zone => zone.pts !== 1).map(zone => {
-                const attempts = shots.filter(shot => shot.zone_id === zone.id);
-                const made = attempts.filter(shot => shot.made).length;
-                const [x, y] = TOUCH_POSITIONS[zone.id] || [zone.x, zone.y];
-                return <button key={zone.id} type="button" className="tracker-zone" aria-label={`${zone.label}, ${zone.pts} points, ${made} made of ${attempts.length}; tap to record a ${shotMode === 'made' ? 'made' : 'missed'} shot`}
-                  data-last-recorded={lastShotZone === zone.id} disabled={busy} onClick={() => recordCourtShot(zone)}
-                  style={{ left: `${x}%`, top: `${y}%`, ...(attempts.length ? { background: getHeatColor(made / attempts.length * 100) } : {}) }}>
-                  {attempts.length ? `${made}/${attempts.length}` : zone.pts === 3 ? '3' : '2'}
-                </button>;
-              })}
-            </div>
+            {renderCourtSurface({ courtTheme, shots, shotMode, lastShotZone, busy, recordCourtShot })}
             <div className="tracker-location-row">
               <p className="tracker-location-feedback" role="status" aria-live="polite">
                 {`Tap a court spot once to record a ${shotMode === 'made' ? 'made' : 'missed'} shot`}

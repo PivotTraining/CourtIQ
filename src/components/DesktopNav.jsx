@@ -48,7 +48,7 @@ export default function DesktopNav({ onStartSession }) {
         {NAV_ITEMS.map((baseItem) => {
           const item = baseItem.id === 'coach' && process.env.NEXT_PUBLIC_COACH_GAMES_ENABLED === 'true' && process.env.NEXT_PUBLIC_TRACKER_RECOVERY_ENABLED === 'true'
             ? { ...baseItem, label: 'Coach workspace', description: 'Roster games & reports' } : baseItem;
-          const active = screen === item.id || (screen === "gametime" && item.id === "train");
+          const active = screen === item.id;
           return (
             <button
               key={item.id}
