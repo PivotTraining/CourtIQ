@@ -57,3 +57,5 @@
 .report-insight-priority{border-top:1px solid var(--color-border);padding-top:8px}
 .report-insight-priority strong{font-size:13px}
 .report-insights small{font-size:11px;color:var(--color-text-sec);line-height:1.45}
+
+.filmiq-panel{border:1px solid var(--color-border);border-radius:12px;padding:12px;margin:12px 0;display:grid;gap:8px}.filmiq-panel>summary{font-weight:850;cursor:pointer;min-height:44px}.filmiq-panel>label:not(.report-checkbox){display:grid;gap:4px;margin:8px 0;font-size:13px}.filmiq-panel input:not([type=checkbox]),.filmiq-panel select{min-height:44px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-card);color:var(--color-text);padding:8px;width:100%}

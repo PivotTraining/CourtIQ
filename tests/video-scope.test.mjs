@@ -13,13 +13,15 @@ async function videoFixture(metadata = Promise.resolve()) {
   const globals = {
     URL: { createObjectURL: () => `blob:fixture-${++objectUrls}`, revokeObjectURL() {} },
     setTimeout: () => 1, clearTimeout() {}, window: { confirm: () => false },
-    document: { createElement: () => ({ set src(value) { this.fixtureSource = value; metadata.then(() => this.onloadedmetadata?.()); }, removeAttribute() {}, load() {} }) },
+    document: { createElement: () => ({ duration: 30, set src(value) { this.fixtureSource = value; metadata.then(() => this.onloadedmetadata?.()); }, removeAttribute() {}, load() {} }) },
   };
   const { default: Video, DeviceSessionVideo: View } = await loadComponent(new URL('../src/components/shots/SessionVideo.jsx', import.meta.url), {
     react: h.react,
     '@/lib/deviceVideo.mjs': { createDeviceVideoStore: () => store, validateClip() {}, MAX_SESSION_UPLOADS:10, clipKey: (owner, session) => JSON.stringify([owner, session]) },
     '@/lib/browserDownload.mjs': { downloadBlob() {} },
     './FamilyCloudVideo':()=>null,
+    './FilmIQ':()=>null,
+    '@/lib/filmIq.mjs':{checkFilmDuration:()=>30},
   }, globals);
   return { h, Video, View, write, requests };
 }
