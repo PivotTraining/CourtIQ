@@ -47,3 +47,15 @@ test('timestamped game segments persist independently under their original accou
   await store.clearAccount('parent-a');
   assert.equal((await store.listSegments('parent-a','game-1')).length,0);
 });
+
+test('ten attached clips are additive, legacy clips count, and recording segments do not consume upload slots',async()=>{
+ const store=createDeviceVideoStore(new IDBFactory()),clip=new Blob(['synthetic'],{type:'video/mp4'});
+ await store.put('parent','game',clip);
+ await store.putSegment('parent','game',clip);
+ for(let i=0;i<9;i++)await store.putSegment('parent','game',clip,{source:'upload'});
+ await assert.rejects(store.putSegment('parent','game',clip,{source:'upload'}),/10 attached clips/);
+ assert.equal((await store.listSegments('parent','game')).length,10);
+ assert.ok(await store.get('parent','game'));
+ assert.equal((await store.listSegments('other','game')).length,0);
+ await store.putSegment('parent','other-game',clip,{source:'upload'});
+});

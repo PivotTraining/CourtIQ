@@ -321,11 +321,10 @@ export function ReliableTrackerWorkspace({ accountId, playerId, playerName='', r
 
   if (snapshot.session.tracker_status === 'completed' && !value.pending.length) return <div className="fixed inset-0 z-[200] overflow-y-auto bg-bg p-6"><div className="max-w-lg mx-auto">
     <p className="text-sm">{snapshot.session.date}{snapshot.session.tracker_context?.opponent ? ` vs ${snapshot.session.tracker_context.opponent}` : ''}</p>
-    <h2 className="text-2xl font-black mb-4">{recordingPlayerName?`${recordingPlayerName} · `:''}Saved session report</h2><AdvancedSessionReport shots={shots} freeThrows={freeThrows} gameStats={stats} sessionType={snapshot.session.type} date={snapshot.session.date} playerName={recordingPlayerName} accountId={accountId} sessionId={snapshot.session.id} />
-    {recordedGameResult(snapshot.session.tracker_context) && <p>Team result: {recordedGameResult(snapshot.session.tracker_context).outcome} · {recordedGameResult(snapshot.session.tracker_context).team}–{recordedGameResult(snapshot.session.tracker_context).opponent}</p>}
+    <h2 className="text-2xl font-black mb-4">{recordingPlayerName?`${recordingPlayerName} · `:''}Saved session report</h2><AdvancedSessionReport shots={shots} freeThrows={freeThrows} gameStats={stats} sessionType={snapshot.session.type} date={snapshot.session.date} playerName={recordingPlayerName} accountId={accountId} sessionId={snapshot.session.id} afterStats={<div className="report-period-summary">{recordedGameResult(snapshot.session.tracker_context) && <p>Team result: {recordedGameResult(snapshot.session.tracker_context).outcome} · {recordedGameResult(snapshot.session.tracker_context).team}–{recordedGameResult(snapshot.session.tracker_context).opponent}</p>}
     <h3 className="font-bold text-sm my-3">Player scoring by recorded period</h3>
     {recordedPeriodScoring(snapshot.events, COURT_ZONES).map(row => <p key={row.period} className="text-sm">Period {row.period}: {row.points} points</p>)}
-    <p className="text-xs text-text-sec my-3">Only recorded player shots are included. This is not the team’s period score.</p>
+    <p className="text-xs text-text-sec my-3">Only recorded player shots are included. This is not the team’s period score.</p></div>} />
     <button style={inputStyle} onClick={onClose}>Done</button></div></div>;
 
   const tools = <section className="tracker-recovery-tools">

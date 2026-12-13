@@ -87,3 +87,15 @@ test('minutes subtraction can be undone, and stat writes are blocked while savin
   assert.equal(stats.min, 3);
   assert.equal(stack.length, 0);
 });
+
+test('session explanation identifies recorded zone and contribution without claiming film or a trend',async()=>{
+ const {explainSession,buildSessionReport}=await import('../src/lib/sessionReport.mjs');
+ const r=buildSessionReport([{zone_id:'paint',made:true},{zone_id:'paint',made:false},{zone_id:'paint',made:false}],{ast:3,stl:2},[{id:'paint',label:'Paint',pts:2}]);
+ const notes=explainSession(r);
+ assert.match(notes.scoring,/2 recorded points; 1\/3 field goals/);
+ assert.match(notes.strengths.join(' '),/3 assists/);
+ assert.match(notes.priorities[0].detail,/1\/3 recorded/);
+ assert.match(notes.scope,/Small shooting sample/);
+ assert.match(notes.coverage,/cannot be inferred/);
+ assert.match(explainSession(buildSessionReport([],{})).scoring,/cannot be evaluated/);
+});

@@ -68,3 +68,22 @@ export function sessionReportCsv(report, { type = 'game', date = '', playerName 
   const cell = value => { const text = String(value); const safe = typeof value === 'string' && /^[\s]*[=+@-]/.test(text) ? `'${text}` : text; return `"${safe.replace(/"/g, '""')}"`; };
   return rows.map(row => row.map(cell).join(',')).join('\r\n');
 }
+
+/** Descriptive, deterministic coaching notes; never infer unrecorded actions or film. */
+export function explainSession(report, sessionType='game') {
+  const game=sessionType==='game', b=report.box;
+  const strengths=[], priorities=[];
+  const scoring=report.fga+report.fta>0
+    ? `${report.pts} recorded points; ${report.fgm}/${report.fga} field goals${report.fga? ' ('+percent(report.fgPct)+')':''}${report.fta?', '+report.ftm+'/'+report.fta+' free throws':''}.`
+    : 'No shots or free throws were recorded; shooting performance cannot be evaluated.';
+  const contributions=[['assists',b.ast],['rebounds',b.reb],['steals',b.stl],['blocks',b.blk]].filter(([,n])=>n>0);
+  if(game&&contributions.length)strengths.push('Contributions beyond scoring: '+contributions.map(([label,n])=>n+' '+label).join(', ')+'.');
+  if(report.fgm>0)strengths.push(`Made ${report.fgm} field goal${report.fgm===1?'':'s'}${report.threeMade?', including '+report.threeMade+' from three-point range':''}.`);
+  const zones=[...report.zones].filter(z=>z.attempts>=2&&z.attempts>z.made).sort((a,b)=>(b.attempts-b.made)-(a.attempts-a.made)||b.attempts-a.attempts);
+  if(zones.length){const z=zones[0];priorities.push({title:'Review '+z.label.toLowerCase()+' shots',detail:`${z.made}/${z.attempts} recorded in this zone. Try 3 sets of 10 game-speed shots here, tracking makes and balance. Review film before diagnosing technique.`});}
+  else if(report.fga>report.fgm)priorities.push({title:'Review missed attempts',detail:'Recreate recorded shot locations at game speed and track the next set of attempts.'});
+  if(report.fta>report.ftm)priorities.push({title:'Free-throw routine',detail:`${report.ftm}/${report.fta} recorded. Practice 3 sets of 10 with the same pre-shot routine.`});
+  if(game&&b.to>0)priorities.push({title:'Review possessions ending in turnovers',detail:`${b.to} recorded. Use film to distinguish passing, handling and decision-making errors before assigning a drill.`});
+  if(!priorities.length)priorities.push({title:'Collect more evidence',detail:'Record a fuller sample of attempts and review representative possessions before choosing a specific development priority.'});
+  return {scoring,strengths,priorities:priorities.slice(0,3),scope:report.fga+report.fta<10?'Small shooting sample: treat these notes as practice prompts, not a player rating.':'One session is not a trend; compare across games.',coverage:'Based on recorded stats only. Unlogged events, defensive positioning and shot mechanics cannot be inferred.'};
+}
