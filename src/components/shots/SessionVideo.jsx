@@ -59,12 +59,12 @@ export function DeviceSessionVideo({accountId,sessionId,sessionType='game'}) {
     try {
       for(const file of files){
       validateClip(file);
-      // Probe browser playback before replacing the user's existing local clip.
+      // Probe browser playback before adding a new clip; never replace existing footage.
       const video=document.createElement('video'),probe=URL.createObjectURL(file);
       try {
         await new Promise((resolve,reject)=>{
           const timer=setTimeout(()=>reject(new Error('Could not read this video. Try an MP4 or WebM encoded for browser playback.')),10000);
-          video.onloadedmetadata=()=>{clearTimeout(timer);resolve();};video.onerror=()=>{clearTimeout(timer);reject(new Error('This browser cannot play the selected video. Your previous clip was kept.'));};video.preload='metadata';video.src=probe;
+          video.onloadedmetadata=()=>{clearTimeout(timer);resolve();};video.onerror=()=>{clearTimeout(timer);reject(new Error('This browser cannot play the selected video. Existing clips were kept.'));};video.preload='metadata';video.src=probe;
         });
       } finally {video.removeAttribute('src');video.load();URL.revokeObjectURL(probe);}
       if(!alive.current)return;
@@ -106,7 +106,7 @@ export function DeviceSessionVideo({accountId,sessionId,sessionType='game'}) {
       <p className="report-media-note">Up to 10 attached clips per session, plus separately recorded game segments. Each clip must be at most 100 MB; all local videos share the 250 MB account device limit. Browser storage can be cleared or evicted and is not encrypted by CourtIQ. Avoid shared devices and download backups. Clips are not cloud-synced or automatically analyzed. The device camera may open when recording. Family backup is separate and optional.</p>
     </details>
     {url&&<><video controls playsInline preload="metadata" src={url} onError={()=>setError('This clip cannot play in this browser. Download it and try another compatible player.')}/><p className="report-media-note">Saved locally · {(record.blob.size/1024/1024).toFixed(1)} MB</p><div className="report-media-controls"><button disabled={busy} onClick={()=>{try{downloadBlob(record.blob,`courtiq-session-video.${extension}`);}catch{setError('Video download did not start. Please try again.');}}}>Download video</button><button disabled={busy} onClick={()=>setSelected("legacy")}>Select for family backup</button><button disabled={busy} onClick={remove}>Delete device copy</button></div></>}
-    {segments.length>0&&<div className="report-media-segments"><h3>Recorded game film · {segments.length} {segments.length===1?'clip':'clips'}</h3>
+    {segments.length>0&&<div className="report-media-segments"><h3>Saved game film · {segments.length} {segments.length===1?'clip':'clips'}</h3>
       {segments.map((clip,index)=><GameFilmSegment key={clip.id} clip={clip} index={index}
         onDelete={deleteSegment} onSelect={sessionType==='game'?setSelected:undefined} busy={busy}/>)}
     </div>}

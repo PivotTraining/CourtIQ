@@ -46,10 +46,6 @@ export function createDeviceVideoStore(factory=globalThis.indexedDB) {
       return transaction('readwrite',(store,done,fail)=>{
         const request=store.getAll();request.onsuccess=()=>{
           const used=request.result.filter(row=>row.accountId===accountId&&row.id!==id).reduce((sum,row)=>sum+row.blob.size,0);
-          if(metadata.source==='upload'&&uploads>=MAX_SESSION_UPLOADS){
-            fail(new Error('This session already has 10 attached clips. Download or remove one first.'));
-            return;
-          }
           if(used+blob.size>MAX_ACCOUNT_VIDEO_BYTES){fail(new Error('This account reached the 250 MB device clip limit. Download and remove an old clip first.'));return;}
           const record={id,accountId,sessionId,blob,savedAt:new Date().toISOString()};store.put(record);done(record);
         };
@@ -83,6 +79,10 @@ export function createDeviceVideoStore(factory=globalThis.indexedDB) {
               if(row.sessionId===sessionId&&(!row.segment||row.source==='upload'))uploads++;
             }
             cursor.continue();
+            return;
+          }
+          if(metadata.source==='upload'&&uploads>=MAX_SESSION_UPLOADS){
+            fail(new Error('This session already has 10 attached clips. Download or remove one first.'));
             return;
           }
           if(used+blob.size>MAX_ACCOUNT_VIDEO_BYTES){
