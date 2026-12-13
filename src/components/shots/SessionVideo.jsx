@@ -1,22 +1,23 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createDeviceVideoStore, validateClip, clipKey } from '@/lib/deviceVideo.mjs';
+import { createDeviceVideoStore, validateClip, clipKey, MAX_SESSION_UPLOADS } from '@/lib/deviceVideo.mjs';
 import { downloadBlob } from '@/lib/browserDownload.mjs';
 import FamilyCloudVideo from './FamilyCloudVideo';
 import './report-media.css';
 
-function GameFilmSegment({clip,index,onDelete,busy}){
+function GameFilmSegment({clip,index,onDelete,onSelect,busy}){
   const [url,setUrl]=useState('');
   useEffect(()=>{
     const next=URL.createObjectURL(clip.blob);setUrl(next);
     return ()=>URL.revokeObjectURL(next);
   },[clip]);
-  const extension=clip.blob.type==='video/webm'?'webm':'mp4';
+  const extension=clip.blob.type==='video/webm'?'webm':clip.blob.type==='video/quicktime'?'mov':'mp4';
   return <article className="report-media-segment">
     <h4>Game clip {index+1} · {new Date(clip.recordedAt||clip.savedAt).toLocaleTimeString()} · {(clip.blob.size/1048576).toFixed(1)} MB</h4>
     {url&&<video src={url} controls playsInline preload="metadata" aria-label={`Game film clip ${index+1}`}/>}
     <div className="report-media-controls">
       <button type="button" onClick={()=>downloadBlob(clip.blob,`courtiq-game-clip-${index+1}.${extension}`)}>Download game clip</button>
+      {onSelect&&<button type="button" disabled={busy} onClick={()=>onSelect(clip.id)}>Select for family backup</button>}
       <button type="button" disabled={busy} onClick={()=>onDelete(clip.id)}>Delete clip from this device</button>
     </div>
   </article>;
@@ -31,6 +32,8 @@ export default function SessionVideo({accountId,sessionId,sessionType='game'}) {
 export function DeviceSessionVideo({accountId,sessionId,sessionType='game'}) {
   const store=useMemo(()=>createDeviceVideoStore(),[]);
   const [record,setRecord]=useState(null),[segments,setSegments]=useState([]),[url,setUrl]=useState(''),[consent,setConsent]=useState(false);
+  const [open,setOpen]=useState(false),[selected,setSelected]=useState(null);
+  const savingRef=useRef(false);
   const [busy,setBusy]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState('');
   const alive=useRef(false),cameraInput=useRef(null),libraryInput=useRef(null);
   useEffect(()=>{
@@ -47,9 +50,14 @@ export function DeviceSessionVideo({accountId,sessionId,sessionType='game'}) {
     const next=URL.createObjectURL(record.blob);setUrl(next);return()=>URL.revokeObjectURL(next);
   },[record]);
   async function save(event) {
-    const file=event.target.files?.[0];event.target.value='';if(!file||!consent||busy)return;
-    setBusy(true);setError('');setMessage('');
+    const files=Array.from(event.target.files||[]);event.target.value='';
+    if(!files.length||!consent||busy||savingRef.current)return;
+    const slots=MAX_SESSION_UPLOADS-(record?1:0)-segments.filter(clip=>clip.source==='upload').length;
+    if(files.length>slots){setError('Select no more than '+Math.max(0,slots)+' additional clips. Existing clips are unchanged.');return;}
+    savingRef.current=true;setBusy(true);setError('');setMessage('');
+    let savedCount=0;
     try {
+      for(const file of files){
       validateClip(file);
       // Probe browser playback before replacing the user's existing local clip.
       const video=document.createElement('video'),probe=URL.createObjectURL(file);
@@ -60,10 +68,14 @@ export function DeviceSessionVideo({accountId,sessionId,sessionType='game'}) {
         });
       } finally {video.removeAttribute('src');video.load();URL.revokeObjectURL(probe);}
       if(!alive.current)return;
-      const saved=await store.put(accountId,sessionId,file);
-      if(alive.current){setRecord(saved);setMessage('Saved with this session on this device. Download a backup to keep it.');}
-    } catch(err){if(alive.current)setError(err.message || 'Video save failed. Your previous clip was kept.');}
-    finally{if(alive.current)setBusy(false);}
+      const saved=await store.putSegment(accountId,sessionId,file,{source:'upload'});
+      savedCount++;
+      if(alive.current)setSegments(parts=>[...parts,saved]);
+      if(!alive.current)return;
+      }
+      if(alive.current)setMessage(savedCount+' clip(s) saved on this device. Download backups to keep them.');
+    } catch(err){if(alive.current)setError((savedCount?savedCount+' clip(s) saved before the next file failed. ':'')+(err.message || 'Video save failed. Existing clips were kept.'));}
+    finally{savingRef.current=false;if(alive.current)setBusy(false);}
   }
   async function remove() {
     if(!window.confirm('Delete the video copy stored on this device? This cannot be undone here. Download a backup first. Your stats and original file will not be deleted.'))return;
@@ -82,20 +94,23 @@ export function DeviceSessionVideo({accountId,sessionId,sessionType='game'}) {
     finally{if(alive.current)setBusy(false);}
   }
   const extension=record?.blob.type==='video/webm'?'webm':record?.blob.type==='video/quicktime'?'mov':'mp4';
-  return <section className="report-media" aria-label="Session video on this device"><h3>Keep a clip with this session</h3>
-    <p className="report-media-note">Device-only · no cloud upload. One uploaded MP4/WebM/MOV clip per session, plus multiple separately recorded game segments. Maximum 100 MB per clip and 250 MB per account on this device. Not cloud-synced or AI video analysis.</p>
-    <p className="report-media-note">Browser storage can be cleared or evicted and is not encrypted by CourtIQ. Avoid shared devices and download a backup. The clip will not appear on another phone or computer.</p>
+  const attachedCount=(record?1:0)+segments.filter(clip=>clip.source==='upload').length;
+  const localClip=selected==='legacy'?record:segments.find(clip=>clip.id===selected)||null;
+  return <details className="report-media report-media-collapsible" open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary>Game footage <span>{(record?1:0)+segments.length} saved · optional</span></summary>
+    <div className="report-media-controls"><button type="button" disabled={!consent||busy||attachedCount>=MAX_SESSION_UPLOADS} onClick={()=>cameraInput.current?.click()}>Record clip</button><button type="button" disabled={!consent||busy||attachedCount>=MAX_SESSION_UPLOADS} onClick={()=>libraryInput.current?.click()}>Add clips ({attachedCount}/{MAX_SESSION_UPLOADS})</button></div>
     <label className="report-checkbox"><input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>I have permission to store this footage, including people shown.</label>
     <input ref={cameraInput} aria-label="Record session video" type="file" accept="video/*" capture="environment" disabled={!consent||busy} onChange={save} style={{display:'none'}}/>
-    <input ref={libraryInput} aria-label="Choose session video" type="file" accept="video/mp4,video/webm,video/quicktime" disabled={!consent||busy} onChange={save} style={{display:'none'}}/>
-    <div className="report-media-controls"><button type="button" disabled={!consent||busy} onClick={()=>cameraInput.current?.click()}>{record?'Record replacement clip':'Record a clip'}</button><button type="button" disabled={!consent||busy} onClick={()=>libraryInput.current?.click()}>{record?'Choose replacement file':'Choose existing video'}</button></div>
-    <p className="report-media-note">On a phone, Record a clip opens the device camera. The resulting clip is still subject to the 100 MB per-session device limit.</p>
-    {url&&<><video controls playsInline preload="metadata" src={url} onError={()=>setError('This clip cannot play in this browser. Download it and try another compatible player.')}/><p className="report-media-note">Saved locally · {(record.blob.size/1024/1024).toFixed(1)} MB</p><div className="report-media-controls"><button disabled={busy} onClick={()=>{try{downloadBlob(record.blob,`courtiq-session-video.${extension}`);}catch{setError('Video download did not start. Please try again.');}}}>Download video</button><button disabled={busy} onClick={remove}>Delete device copy</button></div></>}
+    <input ref={libraryInput} aria-label="Choose session video" type="file" multiple accept="video/mp4,video/webm,video/quicktime" disabled={!consent||busy} onChange={save} style={{display:'none'}}/>
+    <details className="report-media-info"><summary>Storage &amp; privacy</summary>
+      <p className="report-media-note">Up to 10 attached clips per session, plus separately recorded game segments. Each clip must be at most 100 MB; all local videos share the 250 MB account device limit. Browser storage can be cleared or evicted and is not encrypted by CourtIQ. Avoid shared devices and download backups. Clips are not cloud-synced or automatically analyzed. The device camera may open when recording. Family backup is separate and optional.</p>
+    </details>
+    {url&&<><video controls playsInline preload="metadata" src={url} onError={()=>setError('This clip cannot play in this browser. Download it and try another compatible player.')}/><p className="report-media-note">Saved locally · {(record.blob.size/1024/1024).toFixed(1)} MB</p><div className="report-media-controls"><button disabled={busy} onClick={()=>{try{downloadBlob(record.blob,`courtiq-session-video.${extension}`);}catch{setError('Video download did not start. Please try again.');}}}>Download video</button><button disabled={busy} onClick={()=>setSelected("legacy")}>Select for family backup</button><button disabled={busy} onClick={remove}>Delete device copy</button></div></>}
     {segments.length>0&&<div className="report-media-segments"><h3>Recorded game film · {segments.length} {segments.length===1?'clip':'clips'}</h3>
       {segments.map((clip,index)=><GameFilmSegment key={clip.id} clip={clip} index={index}
-        onDelete={deleteSegment} busy={busy}/>)}
+        onDelete={deleteSegment} onSelect={sessionType==='game'?setSelected:undefined} busy={busy}/>)}
     </div>}
-    {sessionType==='game'&&<FamilyCloudVideo sessionId={sessionId} localClip={record}/>}
+    {sessionType==='game'&&<><p className="report-media-note">{localClip?'Clip selected for optional family backup.':'Select a saved clip to back it up for family.'}</p><FamilyCloudVideo sessionId={sessionId} localClip={localClip}/></>}
     {busy&&<p role="status">Checking device video storage…</p>}{message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
-  </section>;
+  </details>;
 }

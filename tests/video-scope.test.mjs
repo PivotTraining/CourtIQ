@@ -6,7 +6,7 @@ async function videoFixture(metadata = Promise.resolve()) {
   const h = reactHarness(), write = deferred(), requests = [];
   const store = {
     get: async () => null,
-    put: (...args) => { requests.push(args); return write.promise; },
+    putSegment: (...args) => { requests.push(args); return write.promise; },
     remove: async () => true,
   };
   let objectUrls = 0;
@@ -17,7 +17,7 @@ async function videoFixture(metadata = Promise.resolve()) {
   };
   const { default: Video, DeviceSessionVideo: View } = await loadComponent(new URL('../src/components/shots/SessionVideo.jsx', import.meta.url), {
     react: h.react,
-    '@/lib/deviceVideo.mjs': { createDeviceVideoStore: () => store, validateClip() {}, clipKey: (owner, session) => JSON.stringify([owner, session]) },
+    '@/lib/deviceVideo.mjs': { createDeviceVideoStore: () => store, validateClip() {}, MAX_SESSION_UPLOADS:10, clipKey: (owner, session) => JSON.stringify([owner, session]) },
     '@/lib/browserDownload.mjs': { downloadBlob() {} },
     './FamilyCloudVideo':()=>null,
   }, globals);

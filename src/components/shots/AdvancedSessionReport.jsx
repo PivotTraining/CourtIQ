@@ -2,14 +2,15 @@
 
 import { useState } from 'react';
 import { COURT_ZONES } from '@/lib/constants';
-import { buildSessionReport, percent, sessionReportCsv } from '@/lib/sessionReport.mjs';
+import { buildSessionReport, percent, sessionReportCsv, explainSession } from '@/lib/sessionReport.mjs';
 import './tracker.css';
 import SocialReportCard from './SocialReportCard';
 import SessionVideo from './SessionVideo';
 import { downloadBlob } from '@/lib/browserDownload.mjs';
 
-export default function AdvancedSessionReport({ shots, gameStats = {}, freeThrows, sessionType = 'game', date = '', opponent = '', playerName = '', accountId, sessionId }) {
+export default function AdvancedSessionReport({ shots, gameStats = {}, freeThrows, sessionType = 'game', date = '', opponent = '', playerName = '', accountId, sessionId, afterStats = null }) {
   const report = buildSessionReport(shots, gameStats, COURT_ZONES, freeThrows);
+  const notes = explainSession(report, sessionType);
   const [exportError, setExportError] = useState('');
   const [showCard, setShowCard] = useState(false);
   const exportCsv = () => {
@@ -32,6 +33,14 @@ export default function AdvancedSessionReport({ shots, gameStats = {}, freeThrow
     <section className="advanced-report" aria-label="Advanced player session report" onClick={event => event.stopPropagation()}>
       <div className="report-heading"><h3>Player performance report</h3><button onClick={exportCsv}>Export CSV</button><button onClick={()=>setShowCard(true)}>Social card</button></div>
       <p className="report-note">{sessionType === 'game' ? 'Game' : 'Practice'} · {report.fga} FG attempts · {report.fta} FT attempts. Based only on what you recorded.</p>
+      <div className="report-insights">
+        <h4>{sessionType==='game'?'What this game tells us':'What this practice tells us'}</h4>
+        <p>{notes.scoring}</p>
+        {notes.strengths.length>0&&<><h5>Recorded contributions</h5>{notes.strengths.map(line=><p key={line}>{line}</p>)}</>}
+        <h5>What to work on next</h5>
+        {notes.priorities.map(item=><div className="report-insight-priority" key={item.title}><strong>{item.title}</strong><p>{item.detail}</p></div>)}
+        <small>{notes.scope} {notes.coverage}</small>
+      </div>
       <div className="report-metrics">{metrics.map(([label, value, description]) => (
         <div key={label}><span>{label}</span><strong>{value}</strong><small>{description}</small></div>
       ))}</div>
@@ -49,6 +58,7 @@ export default function AdvancedSessionReport({ shots, gameStats = {}, freeThrow
       </details>
       {report.unknownShots > 0 && <p role="status" className="report-note">{report.unknownShots} unknown-zone shot(s) excluded. Review the source records.</p>}
       {exportError && <p role="alert">{exportError}</p>}
+      {afterStats}
       {accountId&&sessionId&&<SessionVideo key={`${accountId}:${sessionId}`} accountId={accountId} sessionId={sessionId} sessionType={sessionType}/>}
       {showCard&&<SocialReportCard report={report} playerName={playerName} date={date} opponent={opponent} sessionType={sessionType} onClose={()=>setShowCard(false)}/>}
     </section>

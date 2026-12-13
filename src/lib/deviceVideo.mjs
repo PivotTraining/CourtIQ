@@ -1,5 +1,6 @@
 export const MAX_CLIP_BYTES=100*1024*1024;
 export const MAX_ACCOUNT_VIDEO_BYTES=250*1024*1024;
+export const MAX_SESSION_UPLOADS=10;
 const ALLOWED_TYPES=new Set(['video/mp4','video/webm','video/quicktime']);
 export function clipKey(accountId,sessionId) {
   if(!accountId||!sessionId)throw new Error('A signed-in account and saved session are required.');
@@ -45,6 +46,10 @@ export function createDeviceVideoStore(factory=globalThis.indexedDB) {
       return transaction('readwrite',(store,done,fail)=>{
         const request=store.getAll();request.onsuccess=()=>{
           const used=request.result.filter(row=>row.accountId===accountId&&row.id!==id).reduce((sum,row)=>sum+row.blob.size,0);
+          if(metadata.source==='upload'&&uploads>=MAX_SESSION_UPLOADS){
+            fail(new Error('This session already has 10 attached clips. Download or remove one first.'));
+            return;
+          }
           if(used+blob.size>MAX_ACCOUNT_VIDEO_BYTES){fail(new Error('This account reached the 250 MB device clip limit. Download and remove an old clip first.'));return;}
           const record={id,accountId,sessionId,blob,savedAt:new Date().toISOString()};store.put(record);done(record);
         };
@@ -67,12 +72,16 @@ export function createDeviceVideoStore(factory=globalThis.indexedDB) {
       return transaction('readwrite',(store,done,fail)=>{
         // A short auto-save occurs repeatedly during long games; avoid loading
         // every previous video blob into a giant getAll() array on iOS.
-        let used=0;
+        let used=0, uploads=0;
         const request=store.openCursor();
         request.onsuccess=()=>{
           const cursor=request.result;
           if(cursor){
-            if(cursor.value.accountId===accountId)used+=cursor.value.blob?.size||0;
+            const row=cursor.value;
+            if(row.accountId===accountId){
+              used+=row.blob?.size||0;
+              if(row.sessionId===sessionId&&(!row.segment||row.source==='upload'))uploads++;
+            }
             cursor.continue();
             return;
           }
@@ -80,7 +89,7 @@ export function createDeviceVideoStore(factory=globalThis.indexedDB) {
             fail(new Error('The 250 MB account video storage limit was reached. Download or delete old clips first.'));
             return;
           }
-          const record={id,accountId,sessionId,blob,segment:true,
+          const record={id,accountId,sessionId,blob,segment:true,source:metadata.source==='upload'?'upload':'recording',
             recordedAt:metadata.recordedAt||new Date().toISOString(),
             endedAt:metadata.endedAt||new Date().toISOString(),
             savedAt:new Date().toISOString()};
